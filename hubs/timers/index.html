@@ -12,7 +12,7 @@
 <script src="../shared/themes.js?v=farm15"></script>
 <script src="../../pics.js?v=farm15"></script>
 <script src="../shared/daywheel.js?v=farm15"></script>
-<script src="../shared/timers.js?v=calm1"></script>
+<script src="../shared/timers.js?v=calm2"></script>
 <style>
 /* Visuals Studio (was Timer Studio): build visual timers and routines once, use them everywhere.
    ?run=ID opens one timer full screen (add &lock=1 to hide the Studio link). */
@@ -164,6 +164,15 @@ body.btmode #vPv,body.btmode #ed,body.btmode #visSide,body.btmode #cbSide,body.b
 .L-cbc{--pic:3in;--fs:22pt;--hs:16pt}
 .pp.bw img,.pp.bw .tdpic-emoji{filter:grayscale(1) contrast(1.15)}.pp.bw .pc-t{background:#fff;border:2px solid #1d1626}.pp.bw .pc-num{color:#1d1626}
 .cbt img.tdpic{width:34px;height:34px;object-fit:contain;display:block;margin:0 auto}
+.vlib{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.vcard{position:relative;border:2px solid var(--line,#e4dcef);border-radius:14px;background:#fff;overflow:hidden}.vcard.on{border-color:#1d1626;box-shadow:0 0 0 3px #ffcf3f}
+.vpick{display:flex;flex-direction:column;width:100%;border:0;background:none;padding:6px;gap:4px;text-align:left;font:800 12.5px Nunito,sans-serif;cursor:pointer;line-height:1.2}
+.vpick img,.vpick span{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#f3ecfb;display:grid;place-items:center;font-size:26px}
+.vpick em{font-style:normal;font-size:11px;color:#2b8a3e}
+.vdel{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:2px solid #1d1626;background:#fff;font-weight:900;cursor:pointer}
+.vadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-style:dashed;cursor:pointer;font:800 12.5px Nunito,sans-serif;min-height:96px}.vadd span{font-size:28px}
+.vform[hidden]{display:none}
+.vform{margin-top:8px;padding:10px;border:2px dashed var(--line,#e4dcef);border-radius:14px;display:grid;gap:6px}
 </style>
 </head>
 <body>
@@ -286,6 +295,7 @@ function drawBank(){
  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const t=T.fromBank(T.BANK[+b.dataset.add]);L.push(t);autoTag(t);cur=t.id;save();closeBank();edTab="what";drawAll()});
  $("#bankAll").onclick=()=>{items.forEach(b=>{if(!have.has(b.name)){const t=T.fromBank(b);L.push(t);autoTag(t)}});save();drawList();drawBank()};
 }
+let vlibEd=false;
 function drawEd(){
  const p=P();if(!p){$("#ed").innerHTML=`<p class="note">Make a timer with ＋ New timer.</p>`;return}
  const O=Object.assign({},T.OPT_DEF,p.opts||{});const uses=T.USES[p.style]||[];
@@ -300,11 +310,14 @@ function drawEd(){
   <div class="qchips">${[1,2,3,5,10,15,20,30].map(x=>`<button data-qm="${x}" aria-pressed="${m===x}">${x}</button>`).join("")}</div>${sw?"</div>":""}
   <h4 style="margin-top:14px">🏷️ What's it for?</h4><div class="row"><button class="picb big" data-pk="main" aria-label="Change the picture">${pic(p.pic||"⏱️")}<em>Picture</em></button><label class="f" style="flex:1">Words on the timer<input type="text" data-f="label" value="${esc(p.label||"")}" placeholder="Work time, Clean up, Timer…"></label></div>
   <details class="qthen" ${p.then&&(p.then.what||p.then.pic)?"open":""}><summary>➡️ Then… <small>(optional: show what comes next, like a break)</small></summary><div class="row" style="margin-top:6px"><button class="picb big" data-pk="then" aria-label="Change the next picture">${p.then&&p.then.pic?pic(p.then.pic):"➕"}<em>${p.then&&p.then.pic?"Picture":"Add"}</em></button><label class="f" style="flex:1">What comes next<input type="text" data-f="then" value="${esc((p.then||{}).what||"")}" placeholder="Break"></label></div></details>
-  <details class="qthen" ${T.vids(p).length||(p.breathe||[]).length||p.moreSens?"open":""}><summary>🧘 Calm choices <small>(optional: videos like body scans, breathing tools, more sensory tools)</small></summary>
-   <p class="note" style="margin:6px 0">Each one shows as a card under the timer to pick. YouTube plays in a pop-up; other links open in a new tab.</p>
-   <h4 style="margin:8px 0 4px">🎬 Videos</h4>
-   <div id="vidList">${(T.vids(p).length?T.vids(p):[{name:"",url:""}]).map((v,i)=>`<div class="row" style="margin-bottom:6px;gap:6px"><input type="text" data-vn="${i}" value="${esc(v.name||"")}" placeholder="Name it (Body scan 1)" style="flex:1;min-width:110px"><input type="url" data-vu="${i}" value="${esc(v.url||"")}" placeholder="https://www.youtube.com/watch?v=…" style="flex:2;min-width:150px"><button class="btn sm gh" data-vdel="${i}" aria-label="Remove this video">✕</button></div>`).join("")}</div>
-   <button class="btn sm" id="addVid">＋ Add another video</button>
+  <details class="qthen" ${T.vids(p).length||(p.breathe||[]).length||p.moreSens||vlibEd||T.vlib().length?"open":""}><summary>🧘 Calm choices <small>(optional: videos like body scans, breathing tools, more sensory tools)</small></summary>
+   <p class="note" style="margin:6px 0">Each one shows as a card under the timer to pick. YouTube plays in a pop-up; other links open in a new tab. Your video library is saved in this browser and shared by all your timers.</p>
+   <h4 style="margin:8px 0 4px">🎬 Videos <small class="note">(tap to put on this timer)</small></h4>
+   ${(()=>{const on=T.vids(p).map(v=>v.url);T.vids(p).forEach(v=>T.vlibAdd(v));const L=T.vlib();
+    return `<div class="vlib">${L.map((v,i)=>{const th=T.vthumb(v.url),sel=on.includes(v.url);return `<div class="vcard ${sel?"on":""}"><button class="vpick" data-vpick="${i}" aria-pressed="${sel}" title="${esc(v.url)}">${th?`<img src="${th}" alt="" loading="lazy">`:`<span>🔗</span>`}<b>${esc(v.name||"Video")}</b>${sel?`<em>✓ On timer</em>`:""}</button>${vlibEd?`<button class="vdel" data-vlibdel="${i}" aria-label="Remove from library">✕</button>`:""}</div>`}).join("")}
+     <button class="vcard vadd" id="vAddOpen"><span>＋</span><b>Add a video</b></button></div>
+     <div id="vAddForm" class="vform" hidden><label class="f">Name<input type="text" id="vName" placeholder="Body scan for kids"></label><label class="f">YouTube link<input type="url" id="vUrl" placeholder="https://www.youtube.com/watch?v=…"></label><div class="row"><button class="btn sm" id="vAddGo">＋ Add to library and timer</button><button class="btn sm gh" id="vAddX">Cancel</button></div></div>
+     ${L.length?`<button class="btn sm gh" id="vLibEd" style="margin-top:6px">${vlibEd?"✓ Done":"✏️ Edit library"}</button>`:""}`})()}
    <h4 style="margin:12px 0 4px">🌬️ Breathing tools <small class="note">(microphone or hold-to-blow)</small></h4>
    <div class="qchips" style="flex-wrap:wrap">${Object.entries(T.BREATHE).map(([k,[n,e]])=>`<button data-brk="${k}" aria-pressed="${(p.breathe||[]).includes(k)}">${e} ${esc(n)}</button>`).join("")}</div>
    <label class="row" style="margin-top:10px;gap:6px;font-weight:800"><input type="checkbox" id="moreSens" ${p.moreSens?"checked":""}> 🌈 Add a <b>More sensory tools</b> button (bottle, slime, tray, bin)</label></details>
@@ -417,11 +430,13 @@ function bindEd(){const p=P();const ed=$("#ed");
  ed.querySelectorAll("[data-num]").forEach(n=>n.onchange=()=>setOpt(n.dataset.num,+n.value,false));
  ed.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>setOpt(b.dataset.sw,b.dataset.c,true));
  ed.querySelectorAll("[data-swc]").forEach(i=>i.onchange=()=>setOpt(i.dataset.swc,i.value,true));
- const vSave=()=>{const L=[];ed.querySelectorAll("[data-vu]").forEach(u=>{const i=u.dataset.vu,nm=ed.querySelector(`[data-vn="${i}"]`);L.push({name:(nm?nm.value:"").trim(),url:u.value.trim()})});p.videos=L.filter(v=>v.url);p.video="";save();refresh(false)};
- ed.querySelectorAll("[data-vu],[data-vn]").forEach(i=>i.onchange=vSave);
- ed.querySelectorAll("[data-vdel]").forEach(b=>b.onclick=()=>{b.parentElement.remove();vSave()});
- const av=ed.querySelector("#addVid");if(av)av.onclick=()=>{const box=ed.querySelector("#vidList"),n=Date.now();box.insertAdjacentHTML("beforeend",`<div class="row" style="margin-bottom:6px;gap:6px"><input type="text" data-vn="${n}" placeholder="Name it (Body scan 2)" style="flex:1;min-width:110px"><input type="url" data-vu="${n}" placeholder="https://www.youtube.com/watch?v=…" style="flex:2;min-width:150px"><button class="btn sm gh" data-vdel="${n}" aria-label="Remove this video">✕</button></div>`);
-  const r=box.lastElementChild;r.querySelectorAll("input").forEach(i=>i.onchange=vSave);r.querySelector("[data-vdel]").onclick=()=>{r.remove();vSave()};r.querySelector("[data-vn]").focus()};
+ ed.querySelectorAll("[data-vpick]").forEach(b=>b.onclick=()=>{const v=T.vlib()[+b.dataset.vpick];if(!v)return;let a=T.vids(p);a=a.some(x=>x.url===v.url)?a.filter(x=>x.url!==v.url):a.concat([{name:v.name,url:v.url}]);p.videos=a;p.video="";save();refresh(false);drawEd()});
+ ed.querySelectorAll("[data-vlibdel]").forEach(b=>b.onclick=()=>{const L=T.vlib(),v=L[+b.dataset.vlibdel];if(!v)return;T.vlibSave(L.filter(x=>x!==v));p.videos=T.vids(p).filter(x=>x.url!==v.url);p.video="";save();refresh(false);drawEd()});
+ const le=ed.querySelector("#vLibEd");if(le)le.onclick=()=>{vlibEd=!vlibEd;drawEd()};
+ const vf=ed.querySelector("#vAddForm"),vo=ed.querySelector("#vAddOpen");if(vo)vo.onclick=()=>{vf.hidden=false;ed.querySelector("#vName").focus()};
+ const vx=ed.querySelector("#vAddX");if(vx)vx.onclick=()=>{vf.hidden=true};
+ const vg=ed.querySelector("#vAddGo");if(vg)vg.onclick=()=>{const url=ed.querySelector("#vUrl").value.trim(),name=ed.querySelector("#vName").value.trim();if(!url){ed.querySelector("#vUrl").focus();return}
+  T.vlibAdd({name,url});const a=T.vids(p);if(!a.some(x=>x.url===url))a.push({name,url});p.videos=a;p.video="";save();refresh(false);drawEd()};
  ed.querySelectorAll("[data-brk]").forEach(b=>b.onclick=()=>{const k=b.dataset.brk,a=(p.breathe||[]).filter(x=>x!==k);if(b.getAttribute("aria-pressed")!=="true")a.push(k);p.breathe=a;save();refresh(false);b.setAttribute("aria-pressed",a.includes(k))});
  const ms=ed.querySelector("#moreSens");if(ms)ms.onchange=()=>{p.moreSens=ms.checked;save();refresh(false)};
  ed.querySelectorAll("[data-f]").forEach(i=>i.onchange=()=>{const k=i.dataset.f;if(k==="min")p.min=Math.max(.25,+i.value||5);else if(k==="then"){p.then=Object.assign({},p.then||{},{what:i.value.trim()})}else p[k]=i.value;save();refresh(false)});

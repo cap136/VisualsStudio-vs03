@@ -649,6 +649,12 @@ const BREATHE={bubbles:["Bubble wand","🫧",{act:"bubbles",col:"#9b6fd1",goal:5
 const HUB=(()=>{try{return new URL("../",document.currentScript.src).href}catch(e){return "../"}})();
 function vids(P){const a=(Array.isArray(P.videos)?P.videos:[]).filter(v=>v&&String(v.url||"").trim());
  if(P.video&&String(P.video).trim()&&!a.some(v=>v.url===P.video))a.unshift({name:"",url:P.video});return a}
+/* 📚 video library: saved in this browser, picked from in the timer editor */
+const VLK="vs:videoLib";
+function vlib(){try{const a=JSON.parse(localStorage.getItem(VLK)||"[]");return Array.isArray(a)?a.filter(v=>v&&v.url):[]}catch(e){return []}}
+function vlibSave(a){try{localStorage.setItem(VLK,JSON.stringify(a))}catch(e){}}
+function vlibAdd(v){const a=vlib();if(v&&v.url&&!a.some(x=>x.url===v.url)){a.push({name:v.name||"",url:v.url});vlibSave(a)}return a}
+function vthumb(u){const id=ytId(u);return id?`https://i.ytimg.com/vi/${id}/mqdefault.jpg`:""}
 function choices(P){const v=vids(P),b=(Array.isArray(P.breathe)?P.breathe:[]).filter(k=>BREATHE[k]),n=v.length+b.length+(P.moreSens?1:0);if(!n)return "";
  const vc=v.map((x,i)=>{const id=ytId(x.url),nm=x.name||(v.length>1?"Video "+(i+1):"Watch the video");
   return `<button type="button" class="tt-chc tt-chv" data-vid="${i}">${id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><i>▶</i>`:`<span class="tt-che">🎬</span>`}<b>${esc(nm)}</b></button>`}).join("");
@@ -870,5 +876,5 @@ const css=document.createElement("style");css.textContent=`
 .tt-c .tt-rp .tdpic{font-size:44cqi}
 `;document.head.appendChild(css);
 
-window.TDTimer={playVideo,ytId,BREATHE,vids,FILLS,FX,WALLS,wall,FONTS,loadFont,mount,presets,savePresets,find,STYLES,USES,OPT_DEF,COLORS,STARTERS,BANK,fromBank,publish,download,gh,uid,model,steps,newRun};
+window.TDTimer={playVideo,ytId,BREATHE,vids,vlib,vlibSave,vlibAdd,vthumb,FILLS,FX,WALLS,wall,FONTS,loadFont,mount,presets,savePresets,find,STYLES,USES,OPT_DEF,COLORS,STARTERS,BANK,fromBank,publish,download,gh,uid,model,steps,newRun};
 })();
