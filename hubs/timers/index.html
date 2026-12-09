@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" data-share="1">
 <head>
-<meta charset="utf-8"><script src="../../scope.js?v=farm15"></script>
-<script src="../../swap.js?v=farm15"></script>
+<meta charset="utf-8"><script src="../../scope.js?v=sync16"></script>
+<script src="../../swap.js?v=sync16"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visuals Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<script src="../../config.js?v=farm15"></script>
-<script src="../shared/vsset.js?v=farm15"></script>
-<script src="../shared/themes.js?v=farm15"></script>
-<script src="../../pics.js?v=farm15"></script>
-<script src="../shared/daywheel.js?v=farm15"></script>
-<script src="../shared/timers.js?v=calm2"></script>
+<script src="../../config.js?v=sync16"></script>
+<script src="../shared/vsset.js?v=sync16"></script>
+<script src="../shared/themes.js?v=sync16"></script>
+<script src="../../pics.js?v=sync16"></script>
+<script src="../shared/daywheel.js?v=sync16"></script>
+<script src="../shared/timers.js?v=sync16"></script>
 <style>
 /* Visuals Studio (was Timer Studio): build visual timers and routines once, use them everywhere.
    ?run=ID opens one timer full screen (add &lock=1 to hide the Studio link). */
@@ -99,6 +99,14 @@ body.run header,body.run main{display:none}
 #runBox .rt{flex:1;min-height:0;display:flex}#runBox .rt>.tt{flex:1}
 #runBar{display:flex;gap:8px;justify-content:space-between;align-items:center}
 #runBar .btn{opacity:.6}#runBar .btn:hover{opacity:1}body.lock #runBar .ed{display:none}
+body.lock #runBar #lk{opacity:.35}body.lock #runBar #lk:hover{opacity:.8}
+#lk{position:relative;overflow:hidden}#lk i{position:absolute;left:0;bottom:0;height:4px;background:#1d1626;width:0}
+#runEd{position:fixed;right:14px;top:64px;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 80px);overflow:auto;background:#fff;border:2px solid #1d1626;border-radius:16px;padding:12px;z-index:30;box-shadow:0 8px 30px rgba(0,0,0,.18);color:#1d1626}
+#runEd label{display:block;font:800 13px Nunito,sans-serif;margin:8px 0 3px}#runEd input{width:100%;min-height:38px;padding:4px 8px;font:700 15px Nunito,sans-serif;border:2px solid #e4dcef;border-radius:10px;box-sizing:border-box}
+#runEd .qm{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}#runEd .qm button{min-width:42px}
+#runEd .stp{display:grid;grid-template-columns:48px 1fr 64px;gap:5px;margin-top:5px}#runEd .stp input{min-height:34px}
+#unlk{position:fixed;inset:0;background:rgba(29,22,38,.45);display:flex;align-items:center;justify-content:center;z-index:40}#unlk[hidden]{display:none}#unlk .box{background:#fff;color:#1d1626;padding:16px;border-radius:16px;width:min(320px,90vw)}
+#unlk input{width:100%;min-height:42px;font:800 20px Nunito,sans-serif;text-align:center;border:2px solid #e4dcef;border-radius:10px;margin-top:8px;box-sizing:border-box}
 body[data-rb=dark]{--runbg:#14182b;color:#f1f4ff}body[data-rb=sky]{--runbg:linear-gradient(160deg,#8fd3ff,#d9f2ff)}body[data-rb=lavender]{--runbg:linear-gradient(160deg,#b9a6e0,#efe6f8)}body[data-rb=chalk]{--runbg:#24453a;color:#fff}body[data-rb=white]{--runbg:#fff}
 #listName{cursor:text;border-radius:6px;padding:0 4px;outline:none}#listName:hover,#listName:focus{background:rgba(0,0,0,.06)}#listName:hover::after{content:" ✏️";font-size:.7em}#listName:focus::after{content:""}
 #listName:empty:before{content:"Type a name";opacity:.45}
@@ -207,7 +215,9 @@ body.btmode #vPv,body.btmode #ed,body.btmode #visSide,body.btmode #cbSide,body.b
 <div class="modal" id="bankM" hidden><section class="box" id="bankBox" role="dialog" aria-modal="true" aria-label="Bank"></section></div>
 <div class="modal" id="printM" hidden><section class="box" id="printBox" role="dialog" aria-modal="true" aria-label="Print"></section></div>
 <div id="printArea"></div>
-<div id="runBox"><div id="runBar"><a class="btn sm ed" href="./">🎨 Visuals Studio</a><span id="runName" style="font:600 22px Fredoka,Nunito,sans-serif"></span><button class="btn sm" id="fs">⛶</button></div><div class="rt" id="runT"></div></div>
+<div id="runBox"><div id="runBar"><a class="btn sm ed" href="./">🎨 Visuals Studio</a><span id="runName" style="font:600 22px Fredoka,Nunito,sans-serif"></span><span class="row" style="gap:6px"><button class="btn sm ed" id="runEdB">✏️ Edit</button><button class="btn sm" id="lk"></button><button class="btn sm" id="fs">⛶</button></span></div><div class="rt" id="runT"></div>
+<div id="runEd" hidden><div class="row" style="justify-content:space-between"><b>✏️ Quick edit</b><button class="btn sm" id="runEdX">✓ Done</button></div><div id="runEdIn"></div><p class="note" style="margin:8px 0 0">For colors, looks and more, use <a class="ed" href="./">🎨 Visuals Studio</a>.</p></div>
+<div id="unlk" hidden><div class="box"><b>🔒 Locked</b><div id="unlkIn"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="unlkX">Cancel</button></div></div></div></div>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -227,7 +237,36 @@ if(q.get("run")){
  if(!P)P=T.find(q.get("run"));$("#runName").textContent=P?P.emoji+" "+P.name:"";document.title=(P?P.name:"Timer")+" · Timer";
  document.body.dataset.rb=q.get("bg")||(P&&P.runBg)||"";
  {const w=P&&T.wall&&T.wall(Object.assign({},T.OPT_DEF,P.opts||{}));if(w){document.body.style.background=w.css;document.body.style.color=w.dark?"#f1f4ff":"#1d1626"}}
- T.mount($("#runT"),P||q.get("run"),{drag:!q.get("lock")});
+/* 🔒 lock / 🔓 unlock and ✏️ quick edit, right in full screen.
+    Locked hides the Studio link and Edit and stops drag-to-set. Unlocking takes the staff PIN
+    (from ⚙️ Settings, or carried in a student link); with no PIN set, hold 🔒 for 2 seconds. */
+ const MO={drag:true},H=T.mount($("#runT"),P||q.get("run"),MO);if(!P)P=T.find(q.get("run"));
+ const KEY=q.get("k")||((window.VS&&VS.get().pin)||"");let locked=false;
+ const setLock=v=>{locked=v;MO.drag=!v;document.body.classList.toggle("lock",v);$("#lk").innerHTML=(v?"🔒":"🔓 Lock")+"<i></i>";$("#lk").title=v?(KEY?"Tap to unlock with the staff PIN":"Hold for 2 seconds to unlock"):"Lock this screen";if(v)$("#runEd").hidden=true};
+ setLock(!!q.get("lock"));
+ let hold=null,justUn=0;const holdEnd=()=>{if(hold){clearInterval(hold.iv);hold=null;$("#lk i").style.width="0"}};
+ $("#lk").addEventListener("pointerdown",()=>{if(!locked||KEY)return;const t0=Date.now();hold={iv:setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/2000);$("#lk i").style.width=k*100+"%";if(k>=1){holdEnd();setLock(false);justUn=Date.now()}},40)}});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>$("#lk").addEventListener(ev,holdEnd));
+ $("#lk").onclick=()=>{if(Date.now()-justUn<800)return;if(!locked){setLock(true);return}if(!KEY)return;
+  $("#unlkIn").innerHTML=`<p class="note" style="margin:6px 0 0">Enter the staff PIN to unlock.</p><input type="password" id="unlkP" inputmode="numeric" maxlength="12" aria-label="Staff PIN"><p class="note" id="unlkM" style="margin:6px 0 0;color:#c0392b"></p>`;$("#unlk").hidden=false;const i=$("#unlkP");i.focus();
+  i.onkeydown=async e=>{if(e.key!=="Enter")return;const h=await sha(i.value.trim());if(h===KEY||h===((window.VS&&VS.get().pin)||"")){$("#unlk").hidden=true;setLock(false)}else{$("#unlkM").textContent="That PIN didn't match.";i.value=""}}};
+ $("#unlkX").onclick=()=>{$("#unlk").hidden=true};
+ /* quick edit: changes show right away, stay in this link, and save to your list if this browser has the timer */
+ const keep=()=>{if(!P)return;$("#runName").textContent=P.emoji+" "+P.name;document.title=P.name+" · Timer";H.set(P);
+  try{const L0=T.presets(),i=L0.findIndex(x=>x.id===P.id);if(i>=0){L0[i]=JSON.parse(JSON.stringify(P));T.savePresets(L0)}}catch(e){}
+  const pk=packT(P);if(pk)history.replaceState(null,"",location.pathname+location.search+pk)};
+ const drawEd=()=>{const B=$("#runEdIn");if(!P){B.innerHTML=`<p class="note">This timer can't be edited here.</p>`;return}
+  let h=`<label>Words on the timer</label><input id="reN" value="${esc(P.label||"")}" placeholder="Work time, Clean up…"><label>Picture</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="reE" value="${esc(P.pic||"")}" placeholder="⏱️" style="flex:1"><button class="btn sm" id="rePk">🖼️ Pick</button></div>`;
+  if(P.source==="manual"&&P.style!=="stopwatch")h+=`<label>Minutes</label><input id="reM" type="number" min=".25" max="600" step=".25" value="${+P.min||5}"><div class="qm">${[1,2,3,5,10,15,20,30].map(m=>`<button class="btn sm" data-m="${m}">${m}</button>`).join("")}</div>`;
+  if(P.source==="routine")h+=`<label>Steps (picture · words · minutes)</label>${(P.steps||[]).map((st,i)=>`<div class="stp"><input data-sp="${i}" value="${esc(st.pic)}" maxlength="8"><input data-sw="${i}" value="${esc(st.what)}"><input data-sm="${i}" type="number" min=".25" step=".25" value="${+st.min||1}"></div>`).join("")}`;
+  B.innerHTML=h;
+  const on=(sel,f)=>B.querySelectorAll(sel).forEach(el=>el.onchange=()=>{f(el);keep()});
+  on("#reN",el=>{const v=el.value.trim();if(!P.name||P.name===(P.label||"Timer")||P.name==="Timer")P.name=v||"Timer";P.label=v});on("#reE",el=>P.pic=el.value.trim());
+  const pk=B.querySelector("#rePk");if(pk)pk.onclick=()=>pick("",P.pic,v=>{P.pic=v;keep();drawEd()});on("#reM",el=>P.min=Math.max(.25,Math.min(600,+el.value||5)));
+  on("[data-sp]",el=>P.steps[+el.dataset.sp].pic=el.value.trim());on("[data-sw]",el=>P.steps[+el.dataset.sw].what=el.value.trim());on("[data-sm]",el=>P.steps[+el.dataset.sm].min=Math.max(.25,+el.value||1));
+  B.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{P.min=+b.dataset.m;keep();drawEd()})};
+ $("#runEdB").onclick=()=>{if(locked)return;const ed=$("#runEd");ed.hidden=!ed.hidden;if(!ed.hidden)drawEd()};
+ $("#runEdX").onclick=()=>{$("#runEd").hidden=true};
  $("#fs").onclick=()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen?.().catch(()=>{})};
  return;
 }
@@ -458,7 +497,7 @@ function bindEd(){const p=P();const ed=$("#ed");
 function pick(q,curv,done,emojiOnly){if(window.TDPics&&TDPics.open)TDPics.open({query:q||"",title:"Pick a picture",allowNone:!emojiOnly,onPick:v=>done(v||"")});else{const v=prompt("Type or paste an emoji or picture link:",curv||"");if(v!==null)done(v.trim())}}
 function packT(p){try{const b=btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");return b.length<7000?"#t="+b:""}catch(e){return ""}}
 function updLinks(){const p=P();if(!p)return;const base=location.href.split(/[?#]/)[0],pk=packT(p);const u=new URL(base);u.searchParams.set("run",p.id);if(SHARE)u.searchParams.set("share","1");$("#run").href=u.toString()+pk;
- const s=new URL(base);s.searchParams.set("run",p.id);s.searchParams.set("lock","1");if(SHARE)s.searchParams.set("share","1");$("#copy").dataset.url=s.toString()+pk}
+ const s=new URL(base);s.searchParams.set("run",p.id);s.searchParams.set("lock","1");try{const pn=window.VS&&VS.get().pin;if(pn)s.searchParams.set("k",pn)}catch(e){}if(SHARE)s.searchParams.set("share","1");$("#copy").dataset.url=s.toString()+pk}
 $("#copy").onclick=()=>{const u=$("#copy").dataset.url;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$("#copied").textContent=`✓ ${TM.link} copied. They only see the timer, not the Studio.`}).catch(()=>prompt("Copy this link:",u))};
 $("#bankBtn").onclick=openBank;
 $("#new").onclick=()=>{edTab="what";const p={id:T.uid(),name:"New timer",emoji:"⏱️",source:"manual",min:5,label:"",pic:"⏱️",style:"wedge",opts:{}};L.push(p);autoTag(p);cur=p.id;save();drawAll();$("#nm").select()};
