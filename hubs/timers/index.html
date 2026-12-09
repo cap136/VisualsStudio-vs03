@@ -12,7 +12,7 @@
 <script src="../shared/themes.js?v=farm15"></script>
 <script src="../../pics.js?v=farm15"></script>
 <script src="../shared/daywheel.js?v=farm15"></script>
-<script src="../shared/timers.js?v=farm15"></script>
+<script src="../shared/timers.js?v=calm1"></script>
 <style>
 /* Visuals Studio (was Timer Studio): build visual timers and routines once, use them everywhere.
    ?run=ID opens one timer full screen (add &lock=1 to hide the Studio link). */
@@ -300,7 +300,14 @@ function drawEd(){
   <div class="qchips">${[1,2,3,5,10,15,20,30].map(x=>`<button data-qm="${x}" aria-pressed="${m===x}">${x}</button>`).join("")}</div>${sw?"</div>":""}
   <h4 style="margin-top:14px">🏷️ What's it for?</h4><div class="row"><button class="picb big" data-pk="main" aria-label="Change the picture">${pic(p.pic||"⏱️")}<em>Picture</em></button><label class="f" style="flex:1">Words on the timer<input type="text" data-f="label" value="${esc(p.label||"")}" placeholder="Work time, Clean up, Timer…"></label></div>
   <details class="qthen" ${p.then&&(p.then.what||p.then.pic)?"open":""}><summary>➡️ Then… <small>(optional: show what comes next, like a break)</small></summary><div class="row" style="margin-top:6px"><button class="picb big" data-pk="then" aria-label="Change the next picture">${p.then&&p.then.pic?pic(p.then.pic):"➕"}<em>${p.then&&p.then.pic?"Picture":"Add"}</em></button><label class="f" style="flex:1">What comes next<input type="text" data-f="then" value="${esc((p.then||{}).what||"")}" placeholder="Break"></label></div></details>
-  <details class="qthen" ${p.video?"open":""}><summary>🎬 Video <small>(optional: paste a YouTube link, like a body scan or calm-down video)</small></summary><label class="f" style="margin-top:6px">YouTube link<input type="url" data-f="video" value="${esc(p.video||"")}" placeholder="https://www.youtube.com/watch?v=…"></label><p class="note" style="margin:6px 0 0">A <b>🎬 Watch the video</b> button shows under the timer. YouTube plays in a pop-up; other links open in a new tab.</p></details>
+  <details class="qthen" ${T.vids(p).length||(p.breathe||[]).length||p.moreSens?"open":""}><summary>🧘 Calm choices <small>(optional: videos like body scans, breathing tools, more sensory tools)</small></summary>
+   <p class="note" style="margin:6px 0">Each one shows as a card under the timer to pick. YouTube plays in a pop-up; other links open in a new tab.</p>
+   <h4 style="margin:8px 0 4px">🎬 Videos</h4>
+   <div id="vidList">${(T.vids(p).length?T.vids(p):[{name:"",url:""}]).map((v,i)=>`<div class="row" style="margin-bottom:6px;gap:6px"><input type="text" data-vn="${i}" value="${esc(v.name||"")}" placeholder="Name it (Body scan 1)" style="flex:1;min-width:110px"><input type="url" data-vu="${i}" value="${esc(v.url||"")}" placeholder="https://www.youtube.com/watch?v=…" style="flex:2;min-width:150px"><button class="btn sm gh" data-vdel="${i}" aria-label="Remove this video">✕</button></div>`).join("")}</div>
+   <button class="btn sm" id="addVid">＋ Add another video</button>
+   <h4 style="margin:12px 0 4px">🌬️ Breathing tools <small class="note">(microphone or hold-to-blow)</small></h4>
+   <div class="qchips" style="flex-wrap:wrap">${Object.entries(T.BREATHE).map(([k,[n,e]])=>`<button data-brk="${k}" aria-pressed="${(p.breathe||[]).includes(k)}">${e} ${esc(n)}</button>`).join("")}</div>
+   <label class="row" style="margin-top:10px;gap:6px;font-weight:800"><input type="checkbox" id="moreSens" ${p.moreSens?"checked":""}> 🌈 Add a <b>More sensory tools</b> button (bottle, slime, tray, bin)</label></details>
   <p class="note" style="margin-top:8px">Now the timer reads: <b>${esc(p.label||"Timer")} · ${sw?"counts up":ml}</b>${p.then&&p.then.what?` → then <b>${esc(p.then.what)}</b>`:""}. Press ▶ Start under it to try it.</p>`}
  if(p.source==="routine")src=`<div id="steps">${(p.steps||[]).map((s,i)=>`<div class="stp" data-i="${i}"><button class="picb" data-pk="s${i}">${pic(s.pic||"⭐")}</button><input type="text" data-sf="what" value="${esc(s.what||"")}" placeholder="Step"><label class="row" style="gap:4px;font-weight:800"><input type="number" min="0.25" step="0.25" max="240" data-sf="min" value="${esc(s.min)}"> min</label><button class="btn sm gh" data-sa="up">↑</button><button class="btn sm gh" data-sa="dn">↓</button><button class="btn sm gh" data-sa="del">✕</button></div>`).join("")}</div>
   <div class="row"><button class="btn sm" id="addStep">＋ Add step</button><button class="btn sm" id="autoPics">✨ Picture symbols for every step</button><span class="note">Total: ${Math.round((p.steps||[]).reduce((a,s)=>a+(+s.min||0),0)*10)/10} min</span></div>
@@ -410,6 +417,13 @@ function bindEd(){const p=P();const ed=$("#ed");
  ed.querySelectorAll("[data-num]").forEach(n=>n.onchange=()=>setOpt(n.dataset.num,+n.value,false));
  ed.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>setOpt(b.dataset.sw,b.dataset.c,true));
  ed.querySelectorAll("[data-swc]").forEach(i=>i.onchange=()=>setOpt(i.dataset.swc,i.value,true));
+ const vSave=()=>{const L=[];ed.querySelectorAll("[data-vu]").forEach(u=>{const i=u.dataset.vu,nm=ed.querySelector(`[data-vn="${i}"]`);L.push({name:(nm?nm.value:"").trim(),url:u.value.trim()})});p.videos=L.filter(v=>v.url);p.video="";save();refresh(false)};
+ ed.querySelectorAll("[data-vu],[data-vn]").forEach(i=>i.onchange=vSave);
+ ed.querySelectorAll("[data-vdel]").forEach(b=>b.onclick=()=>{b.parentElement.remove();vSave()});
+ const av=ed.querySelector("#addVid");if(av)av.onclick=()=>{const box=ed.querySelector("#vidList"),n=Date.now();box.insertAdjacentHTML("beforeend",`<div class="row" style="margin-bottom:6px;gap:6px"><input type="text" data-vn="${n}" placeholder="Name it (Body scan 2)" style="flex:1;min-width:110px"><input type="url" data-vu="${n}" placeholder="https://www.youtube.com/watch?v=…" style="flex:2;min-width:150px"><button class="btn sm gh" data-vdel="${n}" aria-label="Remove this video">✕</button></div>`);
+  const r=box.lastElementChild;r.querySelectorAll("input").forEach(i=>i.onchange=vSave);r.querySelector("[data-vdel]").onclick=()=>{r.remove();vSave()};r.querySelector("[data-vn]").focus()};
+ ed.querySelectorAll("[data-brk]").forEach(b=>b.onclick=()=>{const k=b.dataset.brk,a=(p.breathe||[]).filter(x=>x!==k);if(b.getAttribute("aria-pressed")!=="true")a.push(k);p.breathe=a;save();refresh(false);b.setAttribute("aria-pressed",a.includes(k))});
+ const ms=ed.querySelector("#moreSens");if(ms)ms.onchange=()=>{p.moreSens=ms.checked;save();refresh(false)};
  ed.querySelectorAll("[data-f]").forEach(i=>i.onchange=()=>{const k=i.dataset.f;if(k==="min")p.min=Math.max(.25,+i.value||5);else if(k==="then"){p.then=Object.assign({},p.then||{},{what:i.value.trim()})}else p[k]=i.value;save();refresh(false)});
  ed.querySelectorAll("[data-qm]").forEach(b=>b.onclick=()=>{p.min=+b.dataset.qm;save();refresh(true)});
  ed.querySelectorAll("[data-qd]").forEach(b=>b.onclick=()=>{const m=+p.min||5,d=+b.dataset.qd;p.min=m<1&&d<0?.25:Math.max(.25,Math.min(600,m<1&&d>0?1:Math.round(m)+d));save();refresh(true)});

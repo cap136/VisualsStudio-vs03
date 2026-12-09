@@ -638,8 +638,28 @@ function view(P,M,O){
  const dig=O.digits&&!["digital","stopwatch","ring","words"].includes(P.style)&&M.cur?`<div class="tt-dig">${mmss(M.left)} <small>left</small></div>`:"";
  const nx=O.next&&!["firstthen","steps","timeline"].includes(P.style)&&M.next&&M.cur?`<div class="tt-next">Next: ${pic(M.next.pic)} ${esc(M.next.what)}${M.kind==="day"?" at "+nice(M.next.a):""}</div>`:"";
  const held=M.held?`<div class="tt-held">✅ Done? Tap <b>Next step</b>.</div>`:"";
- const vid=P.video&&String(P.video).trim()?`<button type="button" class="tt-vid" data-vid>🎬 Watch the video</button>`:"";
- return `${top}<div class="tt-main tt-s-${P.style}">${fillFx((DRAW[P.style]||DRAW.wedge)(M,O),O)}</div>${dig}${held}${nx}${vid}`}
+ return `${top}<div class="tt-main tt-s-${P.style}">${fillFx((DRAW[P.style]||DRAW.wedge)(M,O),O)}</div>${dig}${held}${nx}${choices(P)}`}
+
+/* ---------- 🧘 calm choices under a timer: video links (like body scans), breathing tools,
+   and a 🌈 More sensory tools button. Each shows as a card to pick. ---------- */
+const BREATHE={bubbles:["Bubble wand","🫧",{act:"bubbles",col:"#9b6fd1",goal:5}],candles:["Birthday candles","🎂",{act:"candles",candles:5,col:"#ff5e7e",goal:5}],
+ flower:["Smell the flower, blow the candle","🌷",{act:"candles",candles:1,gentle:true,inS:4,outS:6,col:"#58c96b",goal:3}],dance:["Make the flames dance","🕯️",{act:"candles",candles:3,gentle:true,col:"#9b6fd1",goal:5}],
+ pinwheel:["Pinwheel","🌀",{act:"pinwheel",col:"#ff9f43",goal:5}],dandelion:["Dandelion wish","🌼",{act:"dandelion",col:"#ffe14d",goal:5}],
+ boat:["Sail to the island","⛵",{act:"boat",col:"#e2453c",goal:5}],cocoa:["Cool the cocoa","☕",{act:"cocoa",col:"#8a5a3c",goal:5}],feather:["Floating feather","🪶",{act:"feather",col:"#2bb3a3",goal:5}]};
+const HUB=(()=>{try{return new URL("../",document.currentScript.src).href}catch(e){return "../"}})();
+function vids(P){const a=(Array.isArray(P.videos)?P.videos:[]).filter(v=>v&&String(v.url||"").trim());
+ if(P.video&&String(P.video).trim()&&!a.some(v=>v.url===P.video))a.unshift({name:"",url:P.video});return a}
+function choices(P){const v=vids(P),b=(Array.isArray(P.breathe)?P.breathe:[]).filter(k=>BREATHE[k]),n=v.length+b.length+(P.moreSens?1:0);if(!n)return "";
+ const vc=v.map((x,i)=>{const id=ytId(x.url),nm=x.name||(v.length>1?"Video "+(i+1):"Watch the video");
+  return `<button type="button" class="tt-chc tt-chv" data-vid="${i}">${id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><i>▶</i>`:`<span class="tt-che">🎬</span>`}<b>${esc(nm)}</b></button>`}).join("");
+ const bc=b.map(k=>`<button type="button" class="tt-chc" data-br="${k}"><span class="tt-che">${BREATHE[k][1]}</span><b>${esc(BREATHE[k][0])}</b></button>`).join("");
+ const mc=P.moreSens?`<button type="button" class="tt-chc tt-chm" data-more="1"><span class="tt-che">🌈</span><b>More sensory tools</b></button>`:"";
+ return `<div class="tt-ch">${n>1?`<div class="tt-chh">Pick one:</div>`:""}<div class="tt-chr">${vc}${bc}${mc}</div></div>`}
+function popFrame(src,tall){const d=document.createElement("div");d.className="tt-vpop";d.innerHTML=`<div class="tt-vbox ${tall?"tall":""}"><button type="button" class="tt-vx" aria-label="Close">✕ Close</button><iframe src="${src}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; microphone; accelerometer; gyroscope" allowfullscreen title="Calm tool"></iframe></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.closest(".tt-vx"))d.remove()};document.body.appendChild(d)}
+function playBreathe(k){const b=BREATHE[k];if(!b)return;let h="";try{h="#c="+btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({name:b[0]},b[2]))))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
+ popFrame(HUB+"breathe/?embed=1&view=1"+h,true)}
+function playMore(){popFrame(HUB+"sensory/?embed=1",true)}
 
 /* ---------- video link: YouTube plays in a pop-up, other links open in a new tab ---------- */
 function ytId(u){u=String(u||"").trim();const m=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/i.exec(u);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:"")}
@@ -715,7 +735,9 @@ function mount(el,P0,mo){mo=mo||{};let P=typeof P0==="string"?find(P0):P0;let r=
   el.innerHTML=`<div class="tt-view"></div>${ctl?`<div class="tt-ctl"><button type="button" data-t="go"></button>${P.style==="stopwatch"?"":`<button type="button" data-t="plus">+1 min</button>`}${P.source==="routine"?`<button type="button" data-t="next">Next step ▶</button>`:""}<button type="button" data-t="reset">↺ Reset</button></div>`:""}`;
   el.insertAdjacentHTML("afterbegin",fxHTML(O));el.classList.toggle("fx-breathe-on",O.fx==="breathe");
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>act(b.dataset.t));
-  el.querySelector(".tt-view").onclick=e=>{const vb=e.target.closest("[data-vid]");if(vb){e.stopPropagation();playVideo(P.video);return}if(ctl)act("go")};
+  el.querySelector(".tt-view").onclick=e=>{const vb=e.target.closest("[data-vid]");if(vb){e.stopPropagation();const v=vids(P)[+vb.dataset.vid||0];if(v)playVideo(v.url);return}
+   const bb=e.target.closest("[data-br]");if(bb){e.stopPropagation();playBreathe(bb.dataset.br);return}
+   if(e.target.closest("[data-more]")){e.stopPropagation();playMore();return}if(ctl)act("go")};
   tick(true)};
  const onEnd=(was,nx)=>{const O=opts(P);if(O.chime)chime();if(O.speak)say(nx?"Next, "+nx.what:"All done!")};
  const act=a=>{const S=steps(P);
@@ -786,6 +808,13 @@ const css=document.createElement("style");css.textContent=`
 .tt-pielbl{position:absolute;inset:0;pointer-events:none}.tt-pl{position:absolute;transform:translate(-50%,-50%);font-size:calc(var(--s) * .45cqmin);line-height:1;display:flex;flex-direction:column;align-items:center}
 .tt-pl em{font-style:normal;font-weight:900;font-size:.42em;background:rgba(255,255,255,.85);color:#1d1626;border-radius:4px;padding:0 .2em;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .tt-vid{margin-top:.3em;border:none;border-radius:999px;padding:.5em 1.1em;font:800 1em Nunito,sans-serif;background:#ff4b4b;color:#fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tt-ch{margin-top:.4em;display:flex;flex-direction:column;align-items:center;gap:.3em;max-width:100%}.tt-chh{font-weight:900;font-size:clamp(13px,3.4cqmin,22px)}
+.tt-chr{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em;max-width:100%}
+.tt-chc{position:relative;display:flex;flex-direction:column;align-items:center;gap:.25em;width:clamp(96px,22cqmin,170px);border:3px solid #1d1626;border-radius:16px;background:#fff;color:#1d1626;padding:.4em;font:800 clamp(11px,2.6cqmin,16px) Nunito,sans-serif;line-height:1.15;cursor:pointer;box-shadow:0 3px 0 #1d1626}
+.tt-chc:active{transform:translateY(3px);box-shadow:none}.tt-chc img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#eee}
+.tt-chc i{position:absolute;top:calc(.4em + 4%);left:50%;transform:translateX(-50%);margin-top:clamp(12px,4cqmin,30px);width:2em;height:2em;border-radius:50%;background:rgba(255,75,75,.92);color:#fff;font-style:normal;display:grid;place-items:center;font-size:clamp(12px,2.8cqmin,18px)}
+.tt-che{font-size:clamp(28px,8cqmin,56px);line-height:1.1}.tt-chm{background:linear-gradient(135deg,#e3f6ff,#f3e6ff)}
+.tt-vbox.tall iframe{aspect-ratio:auto;height:min(82vh,760px);background:#fff8ec}
 .tt-vpop{position:fixed;inset:0;z-index:99999;background:rgba(10,10,20,.82);display:flex;align-items:center;justify-content:center;padding:16px}
 .tt-vbox{width:min(960px,100%);display:flex;flex-direction:column;gap:8px}.tt-vbox iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}
 .tt-vx{align-self:flex-end;border:none;border-radius:999px;padding:8px 16px;font:800 16px Nunito,sans-serif;background:#fff;color:#1d1626;cursor:pointer}
@@ -841,5 +870,5 @@ const css=document.createElement("style");css.textContent=`
 .tt-c .tt-rp .tdpic{font-size:44cqi}
 `;document.head.appendChild(css);
 
-window.TDTimer={playVideo,ytId,FILLS,FX,WALLS,wall,FONTS,loadFont,mount,presets,savePresets,find,STYLES,USES,OPT_DEF,COLORS,STARTERS,BANK,fromBank,publish,download,gh,uid,model,steps,newRun};
+window.TDTimer={playVideo,ytId,BREATHE,vids,FILLS,FX,WALLS,wall,FONTS,loadFont,mount,presets,savePresets,find,STYLES,USES,OPT_DEF,COLORS,STARTERS,BANK,fromBank,publish,download,gh,uid,model,steps,newRun};
 })();
